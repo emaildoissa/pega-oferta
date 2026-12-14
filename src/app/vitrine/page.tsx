@@ -1,9 +1,12 @@
-import Link from "next/link";
 import { getConfigOperacao, getDb, type Oferta } from "@/lib/db";
 import { getDbV3, isMenorPrecoHistorico, type Cupom } from "@/lib/db-v3";
 import { formatarMoeda, NOMES_LOJAS, type LojaDetectada } from "@/lib/afiliado";
+import { classificarNichos, NICHOS_POR_ID } from "@/lib/nichos";
+import { descontoDaOferta, notaOferta } from "@/lib/nota-oferta";
 import { VitrineCupons } from "@/components/vitrine-cupons";
-import { ArrowUpRight, Flame, Tag, TrendingDown } from "lucide-react";
+import { VitrineCatalogo, type OfertaVitrine } from "@/components/vitrine-catalogo";
+import { Flame } from "lucide-react";
+import "./vitrine.css";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +15,15 @@ export default function VitrinePage() {
   const dbV3 = getDbV3();
   const config = getConfigOperacao();
 
-  const ofertas = db
+  const ofertasRaw = db
     .prepare(
-      "SELECT * FROM ofertas WHERE status = 'enviada' AND exemplo = 0 ORDER BY criado_em DESC LIMIT 60"
+      `SELECT * FROM ofertas
+       WHERE status IN ('nova', 'aprovada', 'enviada')
+         AND exemplo = 0
+         AND url_afiliado IS NOT NULL
+         AND trim(url_afiliado) != ''
+       ORDER BY criado_em DESC
+       LIMIT 120`
     )
     .all() as unknown as Oferta[];
 
@@ -22,136 +31,133 @@ export default function VitrinePage() {
     .prepare("SELECT * FROM cupons WHERE status IN ('ativo', 'acabando') ORDER BY criado_em DESC LIMIT 8")
     .all() as unknown as Cupom[];
 
-  return (
-    <div className="min-h-screen bg-fundo text-tinta">
-      <header className="border-b border-linha bg-superficie">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            {config.logo_data_url ? (
-              <img
-                src={config.logo_data_url}
-                alt={config.nome_vitrine}
-                className="h-10 w-10 rounded-[11px] border border-linha object-cover"
-              />
-            ) : (
-              <span className="glow-fogo flex h-10 w-10 items-center justify-center rounded-[11px] bg-acao text-acao-texto">
-                <Flame className="h-5 w-5" />
-              </span>
-            )}
-            <div>
-              <span className="font-display text-lg font-bold tracking-tight text-tinta">
-                {config.nome_vitrine}
-              </span>
-              <span className="block font-mono text-xs text-tinta-3">
-                {config.arroba_marca || "@pegaoferta"}
-              </span>
-            </div>
-          </div>
+  const contagemCategorias = new Map<string, number>();
+  const contagemLojas = new Map<string, number>();
 
-          <Link
-            href="/"
-            className="rounded-[10px] border border-linha-forte bg-superficie px-3.5 py-2 text-xs font-semibold text-tinta-2 transition hover:border-fogo hover:text-tinta"
-          >
-            Painel admin
-          </Link>
+  const ofertas: OfertaVitrine[] = ofertasRaw.map((o) => {
+    const nichos = classificarNichos(o.titulo);
+    for (const n of nichos) {
+      contagemCategorias.set(n, (contagemCategorias.get(n) || 0) + 1);
+    }
+    const lojaId = o.loja || "outra";
+    contagemLojas.set(lojaId, (contagemLojas.get(lojaId) || 0) + 1);
+
+    const desconto = descontoDaOferta(o);
+    const { nota } = notaOferta(o);
+    const menorPreco = isMenorPrecoHistorico(o.hash_dedup, o.preco);
+
+    return {
+      id: o.id,
+      titulo: o.titulo,
+      loja: lojaId,
+      lojaNome: NOMES_LOJAS[(lojaId as LojaDetectada) || "outra"] || lojaId,
+      preco: o.preco,
+      precoFormatado: formatarMoeda(o.preco),
+      precoAntigoFormatado: o.preco_antigo && o.preco_antigo > o.preco ? formatarMoeda(o.preco_antigo) : null,
+      desconto,
+      cupom: o.cupom || "",
+      imagemUrl: o.imagem_url || "",
+      nichos,
+      nota,
+      menorPreco,
+      criadoEm: o.criado_em,
+    };
+  });
+
+  const categorias = [...contagemCategorias.entries()]
+    .map(([id, total]) => ({
+      id,
+      nome: NICHOS_POR_ID.get(id)?.nome || id,
+      total,
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  const lojas = [...contagemLojas.entries()]
+    .map(([id, total]) => ({
+      id,
+      nome: NOMES_LOJAS[(id as LojaDetectada) || "outra"] || id,
+      total,
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  return (
+    <div className="gs-page">
+      <header className="gs-header">
+        <div className="gs-container gs-header-inner">
+          <a href="#ofertas" className="gs-brand">
+            <span className="gs-brand-mark">
+              {config.logo_data_url ? (
+                <img src={config.logo_data_url} alt="" />
+              ) : (
+                <Flame size={18} aria-hidden="true" />
+              )}
+            </span>
+            <span>
+              <span className="gs-brand-name">{config.nome_vitrine}</span>
+              <span className="gs-brand-tag">{config.arroba_marca || "@garimpo.mercado"}</span>
+            </span>
+          </a>
+
+          <nav aria-label="Navegação principal" className="gs-nav">
+            <a href="#ofertas">Ofertas</a>
+            {cuponsAtivos.length > 0 && <a href="#cupons">Cupons</a>}
+            <a href="#transparencia">Como funciona</a>
+            <span className="gs-live-pill">
+              <span className="gs-live-dot" aria-hidden="true" />
+              {ofertas.length} no radar
+            </span>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-8">
-          <p className="sobrelinha mb-2">OFERTAS VERIFICADAS · {config.arroba_marca || "@pegaoferta"}</p>
-          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            {config.nome_vitrine}
-            <span className="text-fogo">.</span>
-          </h1>
-          <p className="mt-1.5 text-[15px] text-tinta-2">{config.subtitulo_vitrine}</p>
+      <section className="gs-hero" aria-labelledby="gs-hero-title">
+        <div className="gs-container gs-hero-grid">
+          <div>
+            <span className="gs-kicker">Radar de ofertas atualizado automaticamente</span>
+            <h1 id="gs-hero-title" className="gs-h1">
+              {config.nome_vitrine}
+            </h1>
+            <p className="gs-lead">
+              {config.subtitulo_vitrine ||
+                "Quedas de preço, descontos reais e cupons verificados direto das lojas oficiais."}
+            </p>
+          </div>
+
+          <aside className="gs-disclaimer-box" aria-label="Aviso sobre preços e cupons">
+            <strong>Transparência nos preços</strong>
+            Os valores exibidos são capturados no momento da oferta e podem sofrer alteração na loja.
+            Em produtos com cupom, o preço anunciado considera o código aplicado no carrinho.
+          </aside>
         </div>
+      </section>
 
-        <VitrineCupons cuponsIniciais={cuponsAtivos.map((c) => ({ ...c }))} />
+      <main className="gs-main">
+        <div className="gs-container">
+          {cuponsAtivos.length > 0 && (
+            <section id="cupons" aria-label="Cupons ativos" style={{ marginBlockEnd: "2rem" }}>
+              <VitrineCupons cuponsIniciais={cuponsAtivos.map((c) => ({ ...c }))} />
+            </section>
+          )}
 
-        {ofertas.length === 0 ? (
-          <div className="caixa p-12 text-center">
-            <Tag className="mx-auto h-8 w-8 text-fogo" />
-            <p className="mt-3 text-[15px] font-semibold">Nenhuma oferta publicada ainda.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {ofertas.map((o) => {
-              const menorPreco = isMenorPrecoHistorico(o.hash_dedup, o.preco);
-              return (
-                <article
-                  key={o.id}
-                  className="caixa caixa-viva flex flex-col overflow-hidden"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-linha bg-rebaixo">
-                    {o.imagem_url ? (
-                      <img src={o.imagem_url} alt={o.titulo} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="grid h-full w-full place-items-center text-tinta-3">
-                        <Flame className="h-8 w-8 opacity-40" />
-                      </div>
-                    )}
-                    <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                      <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-                        {NOMES_LOJAS[(o.loja as LojaDetectada) || "outra"] || o.loja}
-                      </span>
-                      {o.desconto_pct && (
-                        <span className="rounded-full bg-fogo px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
-                          -{o.desconto_pct}%
-                        </span>
-                      )}
-                    </div>
-                    {menorPreco && (
-                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ok px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                        <TrendingDown className="h-3 w-3" />
-                        Menor preco
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <h2 className="line-clamp-2 min-h-[44px] text-[15px] font-semibold leading-snug text-tinta">
-                        {o.titulo}
-                      </h2>
-
-                      {o.cupom && (
-                        <div className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] border border-dashed border-linha-forte bg-rebaixo px-2.5 py-1 font-mono text-xs text-tinta">
-                          <span className="text-tinta-3">Cupom:</span>
-                          <span className="font-semibold">{o.cupom}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-5 flex items-end justify-between gap-2 border-t border-linha pt-4">
-                      <div>
-                        {o.preco_antigo && (
-                          <span className="block font-mono text-xs text-tinta-3 line-through">
-                            {formatarMoeda(o.preco_antigo)}
-                          </span>
-                        )}
-                        <span className="font-display text-2xl font-bold text-tinta">
-                          {o.preco > 0 ? formatarMoeda(o.preco) : "Ver preco"}
-                        </span>
-                      </div>
-
-                      <a
-                        href={`/ir/${o.id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="glow-fogo inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-acao px-4 text-sm font-semibold text-acao-texto transition hover:bg-acao-forte"
-                      >
-                        <span>Pegar</span>
-                        <ArrowUpRight className="h-4 w-4" />
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
+          <VitrineCatalogo ofertas={ofertas} categorias={categorias} lojas={lojas} />
+        </div>
       </main>
+
+      <footer className="gs-footer" id="transparencia">
+        <div className="gs-container gs-footer-inner">
+          <div>
+            <strong style={{ color: "var(--gs-ink)" }}>{config.nome_vitrine}</strong>
+            <p style={{ marginBlockStart: "0.35rem", lineHeight: 1.55 }}>
+              Participamos de programas de afiliados: ao comprar pelos links desta página, você não
+              paga nada a mais e ajuda a manter o radar de ofertas no ar.
+            </p>
+          </div>
+          <p style={{ lineHeight: 1.55 }}>
+            Preços e estoques são de responsabilidade das lojas oficiais e podem mudar sem aviso
+            prévio. Sempre confira o valor final e aplique o cupom no checkout.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
