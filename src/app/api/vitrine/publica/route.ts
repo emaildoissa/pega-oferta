@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
-import { getConfigOperacao, getDb, type Oferta } from "@/lib/db";
+import { getConfigOperacao, getDb, type Marca, type Oferta } from "@/lib/db";
 import { getDbV3, isMenorPrecoHistorico, type Cupom } from "@/lib/db-v3";
-import { formatarMoeda, NOMES_LOJAS, type LojaDetectada } from "@/lib/afiliado";
+import {
+  converterLinkAfiliado,
+  formatarMoeda,
+  NOMES_LOJAS,
+  type LojaDetectada,
+} from "@/lib/afiliado";
 import { classificarNichos, NICHOS_POR_ID } from "@/lib/nichos";
 import { descontoDaOferta, notaOferta } from "@/lib/nota-oferta";
 
@@ -11,6 +16,9 @@ export function GET() {
   const db = getDb();
   const dbV3 = getDbV3();
   const config = getConfigOperacao();
+  const marcaAtiva = db
+    .prepare("SELECT * FROM marcas WHERE ativa = 1 ORDER BY criado_em ASC LIMIT 1")
+    .get() as unknown as Marca | undefined;
 
   const ofertasRaw = db
     .prepare(
@@ -43,6 +51,11 @@ export function GET() {
     const { nota } = notaOferta(o);
     const menorPreco = isMenorPrecoHistorico(o.hash_dedup, o.preco);
 
+    const urlAfiliado =
+      marcaAtiva && o.url_afiliado
+        ? converterLinkAfiliado(o.url_afiliado, marcaAtiva).urlAfiliado
+        : o.url_afiliado;
+
     return {
       id: o.id,
       titulo: o.titulo,
@@ -54,7 +67,7 @@ export function GET() {
       desconto,
       cupom: o.cupom || "",
       imagemUrl: o.imagem_url || "",
-      urlAfiliado: o.url_afiliado,
+      urlAfiliado,
       nichos,
       nota,
       menorPreco,

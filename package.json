@@ -9,7 +9,7 @@
     "node": ">=22.5"
   },
   "scripts": {
-    "dev": "next dev -H ${PEGA_HOST:-127.0.0.1}",
+    "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "tudo": "node scripts/tudo.mjs",
