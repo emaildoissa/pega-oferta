@@ -9,5 +9,5 @@ RUN npm run build
 
 EXPOSE 3000
 ENV NODE_ENV=production
-# Dentro do container escuta em todas as interfaces; o docker-compose publica so em 127.0.0.1.
-CMD ["npx", "next", "start", "-H", "0.0.0.0"]
+# Sobe o painel em 0.0.0.0:3000 + coletor automatico (padrao 300s, ajustavel via PEGA_COLETOR_SEG).
+CMD ["node", "scripts/tudo.mjs", "--producao"]

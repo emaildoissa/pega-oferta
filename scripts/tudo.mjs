@@ -76,8 +76,10 @@ if (producao && !fs.existsSync(path.join(raiz, ".next", "BUILD_ID"))) {
   process.exit(1);
 }
 
+const intervaloSeg = Math.max(20, Number(process.env.PEGA_COLETOR_SEG) || 300);
+
 console.log(
-  `[tudo] Subindo pega-oferta ${producao ? "(PRODUCAO)" : "(desenvolvimento)"}: Web + WhatsApp QR + Coletor 20s + Piloto Automatico...`
+  `[tudo] Subindo garimpo.mercado ${producao ? "(PRODUCAO)" : "(desenvolvimento)"}: Web + Coletor ${intervaloSeg}s + Piloto Automatico...`
 );
 subir("web", "npm", ["run", producao ? "start" : "dev"], raiz);
 
@@ -129,7 +131,7 @@ const inicioColetor = setTimeout(() => {
 
 const timerColetor = setInterval(() => {
   rodarColetorContinuo();
-}, 20_000);
+}, intervaloSeg * 1000);
 
 // O Piloto Automatico agora roda dentro do proprio servidor (src/instrumentation.ts).
 
