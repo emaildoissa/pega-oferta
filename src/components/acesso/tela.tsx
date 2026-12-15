@@ -203,17 +203,6 @@ export function TelaAcesso({
           <div className="ac-corpo">{children}</div>
         </div>
 
-        <p className="ac-pedagio">
-          Grátis e aberto. O pedágio é seguir{" "}
-          <a href="https://x.com/mongarde_" target="_blank" rel="noreferrer">
-            @mongarde_
-          </a>{" "}
-          e{" "}
-          <a href="https://x.com/joaoedicao" target="_blank" rel="noreferrer">
-            @joaoedicao
-          </a>{" "}
-          no X.
-        </p>
       </main>
     </div>
   );

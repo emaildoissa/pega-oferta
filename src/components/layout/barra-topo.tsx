@@ -22,7 +22,6 @@ const TELAS: Array<[string, string]> = [
   ["/conexoes", "Conexões"],
   ["/marcas", "Contas de Afiliado"],
   ["/vitrine", "Vitrine Pública"],
-  ["/pedagio", "Pedágio"],
   ["/conta", "Conta"],
 ];
 

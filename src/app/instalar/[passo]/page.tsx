@@ -422,27 +422,12 @@ export default function PassoOnboardingPage() {
                 </ul>
               </div>
 
-              <Link
-                href="/pedagio"
-                className="caixa flex items-center justify-between gap-4 p-5 transition hover:border-linha-forte"
-              >
-                <div>
-                  <p className="font-display text-sm font-extrabold text-tinta">
-                    Antes de começar, o pedágio
-                  </p>
-                  <p className="mt-0.5 text-xs text-tinta-3">
-                    Quatro cliques que não custam nada e ajudam quem fez (@mongarde_ e @joaoedicao).
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-tinta-3" />
-              </Link>
-
               <div className="flex justify-end">
                 <Link
                   href="/"
                   className="inline-flex h-11 items-center gap-2 rounded-[11px] bg-acao px-6 text-sm font-semibold text-acao-texto hover:bg-acao-forte"
                 >
-                  <span>Entrar no Pega Oferta</span>
+                  <span>Entrar no painel</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

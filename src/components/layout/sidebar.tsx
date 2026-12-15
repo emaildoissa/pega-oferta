@@ -448,13 +448,6 @@ export function Sidebar({
           externo: true,
         },
         {
-          href: "/pedagio",
-          label: "Pedágio",
-          icon: Ticket,
-          corBg: "var(--sec-ajustes-bg)",
-          corFg: "var(--sec-ajustes-fg)",
-        },
-        {
           href: "/conta",
           label: "Conta",
           icon: UserCog,
@@ -609,9 +602,9 @@ export function Sidebar({
         {mini ? null : (
           <>
             <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-tinta-3">
-              Projeto aberto
+              garimpo.mercado
             </span>
-            <span className="num text-[11px] text-tinta-3">v4.0 · MIT</span>
+            <span className="num text-[11px] text-tinta-3">v4.0</span>
           </>
         )}
       </div>
