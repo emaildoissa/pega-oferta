@@ -121,7 +121,7 @@ select {
 }
 
 .gs-header-inner {
-  height: 4.75rem;
+  height: 5.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -131,13 +131,13 @@ select {
 .gs-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 1rem;
   min-width: 0;
 }
 
 .gs-logo-img {
-  width: 54px;
-  height: 54px;
+  width: 68px;
+  height: 68px;
   border-radius: 9999px;
   object-fit: cover;
   flex-shrink: 0;
@@ -145,8 +145,8 @@ select {
 }
 
 .gs-footer-logo-img {
-  width: 120px;
-  height: 120px;
+  width: 132px;
+  height: 132px;
   border-radius: 9999px;
   object-fit: cover;
   flex-shrink: 0;
@@ -155,31 +155,31 @@ select {
 
 @media (min-width: 768px) {
   .gs-header-inner {
-    height: 6rem;
+    height: 7rem;
   }
 
   .gs-logo-img {
-    width: 76px;
-    height: 76px;
+    width: 96px;
+    height: 96px;
   }
 
   .gs-brand-name {
-    font-size: 1.4rem;
+    font-size: 1.55rem;
   }
 }
 
 @media (min-width: 1200px) {
   .gs-header-inner {
-    height: 6.75rem;
+    height: 8rem;
   }
 
   .gs-logo-img {
-    width: 88px;
-    height: 88px;
+    width: 112px;
+    height: 112px;
   }
 
   .gs-brand-name {
-    font-size: 1.55rem;
+    font-size: 1.75rem;
   }
 }
 
