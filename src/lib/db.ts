@@ -109,7 +109,7 @@ const DEFAULT_CONFIG: ConfigOperacao = {
   horario_fim: "23:00",
   nome_vitrine: "Pega Oferta",
   subtitulo_vitrine: "Achados verificados do dia com cupom e link direto.",
-  arroba_marca: "@pegaoferta",
+  arroba_marca: "@garimpo.mercado",
   logo_data_url: "",
   awin_api_token: "",
 };

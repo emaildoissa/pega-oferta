@@ -860,7 +860,7 @@ export async function coletarFonteRss(fonte: Fonte): Promise<ResultadoColeta> {
     const response = await fetchSeguro(fonte.url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "pega-oferta/1.0 (+https://github.com/pega-oferta)",
+        "User-Agent": "garimpo-mercado/1.0",
         Accept: "application/rss+xml, application/xml, text/xml, */*",
       },
     });

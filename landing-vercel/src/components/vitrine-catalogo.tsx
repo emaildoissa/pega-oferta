@@ -220,7 +220,7 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
           </p>
           <p style={{ marginTop: "0.4rem", fontSize: "13px", color: "var(--ink-soft)" }}>
             {ofertas.length === 0
-              ? "Configure PEGA_API_URL para conectar ao seu Pega Oferta."
+              ? "Novas ofertas chegam em instantes. Atualize a página em breve."
               : "Tente limpar a busca ou escolher outra categoria."}
           </p>
         </div>

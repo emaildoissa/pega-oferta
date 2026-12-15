@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export function ApolloHeader({ nome, totalOfertas }: { nome: string; totalOfertas: number }) {
+export function SiteHeader({ nome, totalOfertas }: { nome: string; totalOfertas: number }) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export function ApolloHeader({ nome, totalOfertas }: { nome: string; totalOferta
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem("ap-theme", next ? "dark" : "light");
+      localStorage.setItem("gm-theme", next ? "dark" : "light");
     } catch {
       /* ignore */
     }

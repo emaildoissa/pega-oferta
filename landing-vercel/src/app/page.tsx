@@ -1,4 +1,4 @@
-import { ApolloHeader } from "@/components/apollo-shell";
+import { SiteHeader } from "@/components/site-header";
 import {
   VitrineCatalogo,
   type CategoriaPublica,
@@ -132,7 +132,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ApolloHeader nome={feed.marca.nome} totalOfertas={feed.ofertas.length} />
+      <SiteHeader nome={feed.marca.nome} totalOfertas={feed.ofertas.length} />
 
       <main>
         {/* Hero compacto: Achado do Dia (alta conversão) */}
