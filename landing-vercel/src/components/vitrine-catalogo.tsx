@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 
 export interface OfertaPublica {
   id: string;
@@ -27,7 +27,18 @@ export interface CategoriaPublica {
   total: number;
 }
 
-type Ordenacao = "recentes" | "desconto" | "menor_preco" | "nota";
+type Ordenacao = "destaques" | "recentes" | "desconto" | "menor_preco" | "nota";
+
+const ITENS_POR_PAGINA = 12;
+
+/** Ranking silencioso por maior retorno para afiliado (ticket + desconto real + foto). */
+function scoreAfiliado(o: OfertaPublica): number {
+  const preco = o.preco || 0;
+  const desconto = Math.max(o.desconto || 0, 5);
+  const bonusFoto = o.imagemUrl ? 1.25 : 0.5;
+  const bonusMenorPreco = o.menorPreco ? 1.2 : 1;
+  return preco * (desconto + 15) * bonusFoto * bonusMenorPreco;
+}
 
 interface Props {
   ofertas: OfertaPublica[];
@@ -40,7 +51,8 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
   const [categoria, setCategoria] = useState("todas");
   const [loja, setLoja] = useState("todas");
   const [soMenorPreco, setSoMenorPreco] = useState(false);
-  const [ordem, setOrdem] = useState<Ordenacao>("recentes");
+  const [ordem, setOrdem] = useState<Ordenacao>("destaques");
+  const [pagina, setPagina] = useState(1);
   const [cupomCopiado, setCupomCopiado] = useState<string | null>(null);
 
   const filtradas = useMemo(() => {
@@ -57,7 +69,9 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
     });
 
     const copia = [...lista];
-    if (ordem === "desconto") {
+    if (ordem === "destaques") {
+      copia.sort((a, b) => scoreAfiliado(b) - scoreAfiliado(a));
+    } else if (ordem === "desconto") {
       copia.sort((a, b) => b.desconto - a.desconto || b.nota - a.nota);
     } else if (ordem === "menor_preco") {
       copia.sort((a, b) => (a.preco || 9e9) - (b.preco || 9e9));
@@ -69,6 +83,18 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
     return copia;
   }, [ofertas, busca, categoria, loja, soMenorPreco, ordem]);
 
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / ITENS_POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const visiveis = filtradas.slice(
+    (paginaAtual - 1) * ITENS_POR_PAGINA,
+    paginaAtual * ITENS_POR_PAGINA
+  );
+
+  function mudarPagina(nova: number) {
+    setPagina(nova);
+    document.getElementById("ofertas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function copiarCupom(id: string, cupom: string) {
     navigator.clipboard?.writeText(cupom).catch(() => {});
     setCupomCopiado(id);
@@ -76,37 +102,42 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
   }
 
   return (
-    <section id="ofertas" className="ap-section ap-wrap" aria-labelledby="titulo-featured">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "1rem" }}>
-        <span id="titulo-featured" className="ap-eyebrow">
-          Featured · Radar ao vivo
-        </span>
-        <span className="ap-eyebrow">{filtradas.length} itens</span>
+    <section id="ofertas" className="gs-catalog gs-wrap" aria-labelledby="titulo-ofertas">
+      <div className="gs-catalog-head">
+        <h2 id="titulo-ofertas" className="gs-catalog-title">
+          Ofertas de hoje ({filtradas.length})
+        </h2>
       </div>
 
-      <div className="ap-filter-bar">
-        <label htmlFor="ap-busca" className="ap-sr-only">
+      <div className="gs-filter-bar">
+        <label htmlFor="gs-busca" className="gs-sr-only">
           Buscar produto, marca ou cupom
         </label>
         <input
-          id="ap-busca"
+          id="gs-busca"
           type="search"
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar produto, marca ou cupom..."
-          className="ap-search-input"
+          onChange={(e) => {
+            setBusca(e.target.value);
+            setPagina(1);
+          }}
+          placeholder="Buscar TV, celular, fone, cupom..."
+          className="gs-input gs-search"
         />
 
         {lojas.length > 1 && (
           <>
-            <label htmlFor="ap-loja" className="ap-sr-only">
+            <label htmlFor="gs-loja" className="gs-sr-only">
               Filtrar por loja
             </label>
             <select
-              id="ap-loja"
+              id="gs-loja"
               value={loja}
-              onChange={(e) => setLoja(e.target.value)}
-              className="ap-select"
+              onChange={(e) => {
+                setLoja(e.target.value);
+                setPagina(1);
+              }}
+              className="gs-select"
             >
               <option value="todas">Todas as lojas</option>
               {lojas.map((l) => (
@@ -118,38 +149,48 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
           </>
         )}
 
-        <label htmlFor="ap-ordem" className="ap-sr-only">
+        <label htmlFor="gs-ordem" className="gs-sr-only">
           Ordenar ofertas
         </label>
         <select
-          id="ap-ordem"
+          id="gs-ordem"
           value={ordem}
-          onChange={(e) => setOrdem(e.target.value as Ordenacao)}
-          className="ap-select"
+          onChange={(e) => {
+            setOrdem(e.target.value as Ordenacao);
+            setPagina(1);
+          }}
+          className="gs-select"
         >
+          <option value="destaques">Em destaque</option>
           <option value="recentes">Mais recentes</option>
           <option value="desconto">Maior desconto</option>
           <option value="menor_preco">Menor preço</option>
-          <option value="nota">Melhor avaliação</option>
+          <option value="nota">Mais relevantes</option>
         </select>
 
         <button
           type="button"
           aria-pressed={soMenorPreco}
-          onClick={() => setSoMenorPreco((v) => !v)}
-          className="ap-btn-outline ap-btn-sm"
+          onClick={() => {
+            setSoMenorPreco((v) => !v);
+            setPagina(1);
+          }}
+          className="gs-toggle-btn"
         >
           Menor preço
         </button>
       </div>
 
       {categorias.length > 0 && (
-        <div className="ap-categories" role="group" aria-label="Categorias">
+        <div className="gs-categories" role="group" aria-label="Categorias">
           <button
             type="button"
             aria-pressed={categoria === "todas"}
-            onClick={() => setCategoria("todas")}
-            className="ap-cat-btn"
+            onClick={() => {
+              setCategoria("todas");
+              setPagina(1);
+            }}
+            className="gs-cat-pill"
           >
             Todas ({ofertas.length})
           </button>
@@ -158,8 +199,11 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
               key={c.id}
               type="button"
               aria-pressed={categoria === c.id}
-              onClick={() => setCategoria(c.id)}
-              className="ap-cat-btn"
+              onClick={() => {
+                setCategoria(c.id);
+                setPagina(1);
+              }}
+              className="gs-cat-pill"
             >
               {c.nome} ({c.total})
             </button>
@@ -168,93 +212,83 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
       )}
 
       {filtradas.length === 0 ? (
-        <div
-          style={{
-            padding: "4rem 1.5rem",
-            textAlign: "center",
-            border: "1px solid var(--line)",
-            backgroundColor: "var(--bg-soft)",
-          }}
-        >
-          <p style={{ fontSize: "15px" }}>
+        <div className="gs-empty">
+          <p style={{ fontWeight: 600 }}>
             {ofertas.length === 0
               ? "Nenhuma oferta carregada no momento."
               : "Nenhuma oferta combinou com esses filtros."}
           </p>
-          <p style={{ marginBlockStart: "0.5rem", fontSize: "12px", color: "var(--ink-soft)" }}>
+          <p style={{ marginTop: "0.4rem", fontSize: "13px", color: "var(--ink-soft)" }}>
             {ofertas.length === 0
               ? "Configure PEGA_API_URL para conectar ao seu Pega Oferta."
-              : "Tente limpar a busca ou selecionar outra categoria."}
+              : "Tente limpar a busca ou escolher outra categoria."}
           </p>
         </div>
       ) : (
-        <div className="ap-grid-3">
-          {filtradas.map((o) => (
-            <article key={o.id} className="ap-card">
+        <>
+          <div className="gs-grid">
+            {visiveis.map((o) => (
+            <article key={o.id} className="gs-card">
               <a
                 href={o.urlAfiliado}
                 target="_blank"
                 rel="sponsored noopener noreferrer"
-                className="ap-card-media"
+                className="gs-card-media"
               >
                 {o.imagemUrl ? (
                   <img src={o.imagemUrl} alt={o.titulo} loading="lazy" draggable={false} />
                 ) : (
-                  <div
-                    style={{
-                      display: "grid",
-                      placeItems: "center",
-                      width: "100%",
-                      height: "100%",
-                      fontSize: "11px",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.16em",
-                      color: "var(--ink-soft)",
-                    }}
-                  >
-                    {o.lojaNome}
-                  </div>
+                  <span style={{ fontSize: "12px", color: "#64748b" }}>{o.lojaNome}</span>
                 )}
 
-                <div className="ap-card-meta">
-                  <span className="ap-tag">{o.lojaNome}</span>
-                  <div style={{ display: "flex", gap: "0.35rem" }}>
-                    {o.desconto > 0 && <span className="ap-tag ap-tag-dark">-{o.desconto}%</span>}
-                    {o.menorPreco && <span className="ap-tag">Menor preço</span>}
+                <div className="gs-card-badges">
+                  <span className="gs-store-tag">{o.lojaNome}</span>
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.3rem" }}>
+                    {o.desconto > 0 && <span className="gs-badge-red">-{o.desconto}% OFF</span>}
+                    {o.menorPreco && <span className="gs-badge-green">Menor preço</span>}
                   </div>
                 </div>
               </a>
 
-              <div className="ap-card-info">
+              <div className="gs-card-body">
                 <a
                   href={o.urlAfiliado}
                   target="_blank"
                   rel="sponsored noopener noreferrer"
-                  className="ap-card-title"
+                  className="gs-card-title"
                 >
                   {o.titulo}
                 </a>
 
-                <div className="ap-card-prices">
-                  {o.precoAntigoFormatado && (
-                    <span className="ap-price-old">{o.precoAntigoFormatado}</span>
-                  )}
-                  <span className="ap-price-now">
+                <div className="gs-card-prices gs-tabular">
+                  <span className="gs-price-now">
                     {o.preco > 0 ? o.precoFormatado : "Ver preço"}
                   </span>
+                  {o.precoAntigoFormatado && (
+                    <span className="gs-price-old">{o.precoAntigoFormatado}</span>
+                  )}
                 </div>
 
                 {o.cupom && (
-                  <div className="ap-coupon-line">
-                    <span className="ap-coupon-hint">Valor com cupom aplicado no carrinho</span>
+                  <div className="gs-coupon-box">
+                    <span>
+                      Cupom: <strong>{o.cupom}</strong>
+                    </span>
                     <button
                       type="button"
                       onClick={() => copiarCupom(o.id, o.cupom)}
-                      className="ap-coupon-copy"
+                      className="gs-coupon-btn"
                       aria-label={`Copiar cupom ${o.cupom}`}
                     >
-                      <span>{o.cupom}</span>
-                      {cupomCopiado === o.id ? <Check size={12} /> : <Copy size={11} />}
+                      {cupomCopiado === o.id ? (
+                        <>
+                          <Check size={12} /> Copiado
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} /> Copiar
+                        </>
+                      )}
                     </button>
                   </div>
                 )}
@@ -263,14 +297,49 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
                   href={o.urlAfiliado}
                   target="_blank"
                   rel="sponsored noopener noreferrer"
-                  className="ap-btn-outline ap-card-cta"
+                  className="gs-card-cta"
                 >
-                  + Ver oferta na loja
+                  Pegar oferta <ExternalLink size={14} />
                 </a>
               </div>
             </article>
-          ))}
-        </div>
+            ))}
+          </div>
+
+          {totalPaginas > 1 && (
+            <nav className="gs-pagination" aria-label="Paginação de ofertas">
+              <button
+                type="button"
+                className="gs-page-btn"
+                disabled={paginaAtual <= 1}
+                onClick={() => mudarPagina(paginaAtual - 1)}
+              >
+                Anterior
+              </button>
+
+              {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  className="gs-page-btn"
+                  aria-current={num === paginaAtual ? "page" : undefined}
+                  onClick={() => mudarPagina(num)}
+                >
+                  {num}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="gs-page-btn"
+                disabled={paginaAtual >= totalPaginas}
+                onClick={() => mudarPagina(paginaAtual + 1)}
+              >
+                Próxima
+              </button>
+            </nav>
+          )}
+        </>
       )}
     </section>
   );
