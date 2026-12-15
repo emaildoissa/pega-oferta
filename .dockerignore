@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+dados
+.env
+.env.local
+landing-vercel
+servicos/whatsapp/node_modules
+*.log
