@@ -107,7 +107,7 @@ const DEFAULT_CONFIG: ConfigOperacao = {
   expirar_ofertas_horas: 24,
   horario_inicio: "08:00",
   horario_fim: "23:00",
-  nome_vitrine: "Pega Oferta",
+  nome_vitrine: "garimpo.mercado",
   subtitulo_vitrine: "Achados verificados do dia com cupom e link direto.",
   arroba_marca: "@garimpo.mercado",
   logo_data_url: "",

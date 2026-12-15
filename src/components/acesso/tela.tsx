@@ -156,7 +156,7 @@ export function TelaAcesso({
 }) {
   return (
     <div className="ac">
-      <aside className="ac-equipe" aria-label="O que o Pega Oferta faz">
+      <aside className="ac-equipe" aria-label="O que o garimpo.mercado faz">
         <div>
           <p className="ac-sobrelinha">Projeto aberto · grátis para sempre</p>
           <p className="ac-manchete font-display">

@@ -22,7 +22,7 @@ const VARIAVEIS: Array<{ chave: string; label: string; exemplo: string }> = [
   { chave: "{{bloco_cupom}}", label: "Bloco Cupom", exemplo: "🏷️ Cupom: `JBL15`" },
   { chave: "{{cupom}}", label: "Só o código", exemplo: "JBL15" },
   { chave: "{{link}}", label: "Link afiliado", exemplo: "https://amzn.to/pega-oferta" },
-  { chave: "{{marca}}", label: "Sua marca", exemplo: "Pega Oferta" },
+  { chave: "{{marca}}", label: "Sua marca", exemplo: "garimpo.mercado" },
   { chave: "{{vitrine}}", label: "Sua vitrine", exemplo: "https://seusite.com/vitrine" },
 ];
 
@@ -58,7 +58,7 @@ function renderPreview(template: string, comCupom: boolean, marcaNome: string): 
     "{{bloco_cupom}}": comCupom ? "🏷️ Cupom: `JBL15`" : "",
     "{{cupom}}": comCupom ? "JBL15" : "",
     "{{link}}": "https://www.amazon.com.br/dp/B0C1.../?tag=seucanal-20",
-    "{{marca}}": marcaNome || "Pega Oferta",
+    "{{marca}}": marcaNome || "garimpo.mercado",
     "{{vitrine}}": "http://localhost:3000/vitrine",
   };
 

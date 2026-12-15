@@ -24,7 +24,7 @@ export async function GET() {
   return NextResponse.json({
     instalado,
     usuario,
-    operacao: usuario?.operacao || config.nome_vitrine || "Pega Oferta",
+    operacao: usuario?.operacao || config.nome_vitrine || "garimpo.mercado",
   });
 }
 
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     try {
       const usuario = criarContaInicial({
         nome: body.nome || "Dono",
-        operacao: body.operacao || "Pega Oferta",
+        operacao: body.operacao || "garimpo.mercado",
         email: body.email,
         senha: body.senha,
       });

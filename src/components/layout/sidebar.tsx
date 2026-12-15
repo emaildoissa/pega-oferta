@@ -305,10 +305,10 @@ export function Sidebar({
   modoTeste,
   temTagReal = true,
   waNumero = null,
-  nomeOperacao = "Pega Oferta",
+  nomeOperacao = "garimpo.mercado",
   desejosMatch = 0,
   monitoresAtingidos = 0,
-  arrobaMarca = "@pegaoferta",
+  arrobaMarca = "@garimpo.mercado",
   logoUrl = "",
 }: SidebarProps) {
   const pathname = usePathname();
@@ -513,7 +513,7 @@ export function Sidebar({
         <div className="mx-3 mb-4 rounded-[15px] bg-fundo/85 p-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]">
           <div className="min-w-0">
             <p className="truncate text-[13.5px] font-bold leading-tight text-tinta">
-              {nomeOperacao || "Pega Oferta"}
+              {nomeOperacao || "garimpo.mercado"}
             </p>
             <p className="mt-0.5 truncate text-[11.5px] text-tinta-3">
               {status.whatsapp && waNumero
