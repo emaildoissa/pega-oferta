@@ -1,14 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
 
 export function SiteHeader({ nome, totalOfertas }: { nome: string; totalOfertas: number }) {
+  const router = useRouter();
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
     setDark(document.documentElement.classList.contains("dark"));
-  }, []);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        router.refresh();
+      }
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [router]);
 
   function toggleTheme() {
     const next = !dark;

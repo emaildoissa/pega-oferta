@@ -5,7 +5,7 @@ import {
   type OfertaPublica,
 } from "@/components/vitrine-catalogo";
 
-export const revalidate = 60;
+export const revalidate = 30;
 
 interface FeedPublico {
   marca: {
@@ -35,7 +35,7 @@ async function carregarFeed(): Promise<FeedPublico> {
   if (!url) return fallback;
 
   try {
-    const res = await fetch(url, { next: { revalidate: 60 } });
+    const res = await fetch(url, { next: { revalidate: 30 } });
     if (!res.ok) return fallback;
     const data = (await res.json()) as Partial<FeedPublico>;
     const lojasPermitidas = (process.env.PEGA_LOJAS || "")

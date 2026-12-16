@@ -20,6 +20,7 @@ export function GET() {
     .prepare("SELECT * FROM marcas WHERE ativa = 1 ORDER BY criado_em ASC LIMIT 1")
     .get() as unknown as Marca | undefined;
 
+  const validadeHoras = Math.max(1, Number(process.env.PEGA_VALIDADE_HORAS) || 24);
   const ofertasRaw = db
     .prepare(
       `SELECT * FROM ofertas
@@ -27,10 +28,11 @@ export function GET() {
          AND exemplo = 0
          AND url_afiliado IS NOT NULL
          AND trim(url_afiliado) != ''
+         AND criado_em >= datetime('now', ?)
        ORDER BY criado_em DESC
        LIMIT 120`
     )
-    .all() as unknown as Oferta[];
+    .all(`-${validadeHoras} hours`) as unknown as Oferta[];
 
   const cuponsRaw = dbV3
     .prepare("SELECT * FROM cupons WHERE status IN ('ativo', 'acabando') ORDER BY criado_em DESC LIMIT 8")
