@@ -76,8 +76,9 @@ export function SiteHeader({ nome, totalOfertas, totalCupons }: SiteHeaderProps)
             rel="noopener noreferrer"
             className="gs-wa-header-btn"
             aria-label="Entrar no grupo Garimpo.mercado — Ofertas no WhatsApp"
+            title="Entrar no grupo de ofertas no WhatsApp"
           >
-            <MessageCircle size={16} aria-hidden="true" />
+            <MessageCircle size={18} aria-hidden="true" />
             <span className="gs-wa-label-desktop">Grupo WhatsApp</span>
             <span className="gs-wa-label-mobile">Grupo</span>
           </a>
