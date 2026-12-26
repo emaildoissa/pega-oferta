@@ -1,11 +1,30 @@
+import { MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { HeroDestaque } from "@/components/hero-destaque";
+import { CuponsAtivos, type CupomPublico } from "@/components/cupons-ativos";
 import {
   VitrineCatalogo,
-  type CategoriaPublica,
   type OfertaPublica,
+  type CategoriaPublica,
 } from "@/components/vitrine-catalogo";
+import {
+  BRAND_DEFAULT_HANDLE,
+  WHATSAPP_GROUP_URL,
+  normalizarArroba,
+} from "@/lib/site-config";
 
-export const revalidate = 30;
+export const revalidate = 60;
+
+interface CupomApiBruto {
+  id?: string;
+  codigo?: string;
+  loja?: string;
+  descricao?: string;
+  valor_minimo?: number;
+  valorMinimo?: number;
+  status?: string;
+  validade?: string;
+}
 
 interface FeedPublico {
   marca: {
@@ -16,33 +35,35 @@ interface FeedPublico {
   ofertas: OfertaPublica[];
   categorias: CategoriaPublica[];
   lojas: Array<{ id: string; nome: string; total: number }>;
+  cupons: CupomPublico[];
 }
 
 async function carregarFeed(): Promise<FeedPublico> {
-  const url = process.env.PEGA_API_URL?.trim();
+  const apiUrl = process.env.PEGA_API_URL?.trim();
   const fallback: FeedPublico = {
     marca: {
       nome: "garimpo.mercado",
-      subtitulo:
-        "Achados verificados do dia com cupom e link direto para as lojas oficiais.",
-      arroba: "@garimpo.mercado",
+      subtitulo: "Achados, ofertas verificadas e cupons direto do Mercado Livre",
+      arroba: BRAND_DEFAULT_HANDLE,
     },
     ofertas: [],
     categorias: [],
     lojas: [],
+    cupons: [],
   };
+  if (!apiUrl) return fallback;
 
-  if (!url) return fallback;
+  const lojasPermitidas = (process.env.PEGA_LOJAS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
 
   try {
-    const res = await fetch(url, { next: { revalidate: 30 } });
+    const res = await fetch(apiUrl, { next: { revalidate: 60 } });
     if (!res.ok) return fallback;
-    const data = (await res.json()) as Partial<FeedPublico>;
-    const lojasPermitidas = (process.env.PEGA_LOJAS || "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-
+    const data = (await res.json()) as Partial<FeedPublico> & {
+      cupons?: CupomApiBruto[];
+    };
     const todasOfertas = Array.isArray(data.ofertas) ? data.ofertas : [];
     const ofertas =
       lojasPermitidas.length > 0
@@ -78,11 +99,62 @@ async function carregarFeed(): Promise<FeedPublico> {
           ? data.lojas
           : [];
 
+    const cuponsVistos = new Set<string>();
+    const cupons: CupomPublico[] = [];
+
+    const cuponsBrutos = Array.isArray(data.cupons) ? data.cupons : [];
+    for (const c of cuponsBrutos) {
+      const codigo = (c.codigo || "").trim().toUpperCase();
+      const lojaId = (c.loja || "mercadolivre").trim().toLowerCase();
+      if (!codigo) continue;
+      if (c.status && c.status.toLowerCase() !== "ativo") continue;
+      if (lojasPermitidas.length > 0 && !lojasPermitidas.includes(lojaId)) continue;
+
+      const chave = `${lojaId}:${codigo}`;
+      if (cuponsVistos.has(chave)) continue;
+      cuponsVistos.add(chave);
+
+      cupons.push({
+        id: c.id || chave,
+        codigo,
+        loja: lojaId,
+        descricao: (c.descricao || "").trim(),
+        valorMinimo: Number(c.valor_minimo ?? c.valorMinimo ?? 0) || 0,
+        validade: c.validade || "",
+      });
+    }
+
+    for (const o of ofertas) {
+      const codigo = (o.cupom || "").trim().toUpperCase();
+      if (!codigo) continue;
+      const lojaId = o.loja.toLowerCase();
+      const chave = `${lojaId}:${codigo}`;
+      if (cuponsVistos.has(chave)) continue;
+      cuponsVistos.add(chave);
+
+      cupons.push({
+        id: `ofr-cup-${o.id}`,
+        codigo,
+        loja: lojaId,
+        descricao: o.titulo,
+        valorMinimo: 0,
+      });
+    }
+
+    const marcaNome = data.marca?.nome?.trim() || fallback.marca.nome;
+    const marcaSubtitulo = data.marca?.subtitulo?.trim() || fallback.marca.subtitulo;
+    const marcaArroba = normalizarArroba(data.marca?.arroba);
+
     return {
-      marca: data.marca ?? fallback.marca,
+      marca: {
+        nome: marcaNome,
+        subtitulo: marcaSubtitulo,
+        arroba: marcaArroba,
+      },
       ofertas,
       categorias,
       lojas,
+      cupons: cupons.slice(0, 12),
     };
   } catch {
     return fallback;
@@ -102,6 +174,7 @@ export default async function HomePage() {
   const feed = await carregarFeed();
   const ordenadas = [...feed.ofertas].sort((a, b) => scoreAfiliado(b) - scoreAfiliado(a));
   const destaque = ordenadas[0] ?? null;
+  const maiorDesconto = feed.ofertas.reduce((max, o) => Math.max(max, o.desconto || 0), 0);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -132,73 +205,33 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SiteHeader nome={feed.marca.nome} totalOfertas={feed.ofertas.length} />
+      <SiteHeader
+        nome={feed.marca.nome}
+        totalOfertas={feed.ofertas.length}
+        totalCupons={feed.cupons.length}
+      />
 
       <main>
-        {/* Hero compacto: Achado do Dia (alta conversão) */}
-        {destaque && (
-          <section id="destaque" className="gs-hero-section gs-wrap" aria-labelledby="hero-title">
-            <article className="gs-hero-card">
-              <div>
-                <div className="gs-hero-badges">
-                  <span className="gs-badge-yellow">Achado do dia</span>
-                  {destaque.desconto > 0 && (
-                    <span className="gs-badge-red">-{destaque.desconto}% OFF</span>
-                  )}
-                  {destaque.menorPreco && <span className="gs-badge-green">Menor preço</span>}
-                </div>
-
-                <h1 id="hero-title" className="gs-hero-title">
-                  {destaque.titulo}
-                </h1>
-
-                <p className="gs-hero-sub">
-                  Oferta verificada no <strong>{destaque.lojaNome}</strong>
-                  {destaque.cupom ? (
-                    <>
-                      {" "}
-                      · Use o cupom <strong>{destaque.cupom}</strong> no carrinho
-                    </>
-                  ) : null}
-                  .
-                </p>
-
-                <div className="gs-hero-price-row gs-tabular">
-                  <span className="gs-hero-price-now">{destaque.precoFormatado}</span>
-                  {destaque.precoAntigoFormatado && (
-                    <span className="gs-hero-price-old">{destaque.precoAntigoFormatado}</span>
-                  )}
-                </div>
-
-                <div className="gs-hero-actions">
-                  <a
-                    href={destaque.urlAfiliado}
-                    target="_blank"
-                    rel="sponsored noopener noreferrer"
-                    className="gs-btn-primary"
-                  >
-                    Pegar oferta no {destaque.lojaNome} →
-                  </a>
-                </div>
-              </div>
-
-              <a
-                href={destaque.urlAfiliado}
-                target="_blank"
-                rel="sponsored noopener noreferrer"
-                className="gs-hero-media"
-              >
-                {destaque.imagemUrl ? (
-                  <img src={destaque.imagemUrl} alt={destaque.titulo} draggable={false} />
-                ) : (
-                  <span style={{ color: "#64748b", fontWeight: 600 }}>{destaque.lojaNome}</span>
-                )}
-              </a>
-            </article>
+        {destaque ? (
+          <HeroDestaque
+            destaque={destaque}
+            totalOfertas={feed.ofertas.length}
+            maiorDesconto={maiorDesconto}
+            totalCupons={feed.cupons.length}
+          />
+        ) : (
+          <section id="destaque" className="gs-hero-fallback gs-wrap">
+            <p className="gs-overline">Radar ao vivo</p>
+            <h1 className="gs-page-title">
+              {feed.marca.nome}
+              <span className="gs-dot" aria-hidden="true">.</span>
+            </h1>
+            <p className="gs-section-sub">{feed.marca.subtitulo}</p>
           </section>
         )}
 
-        {/* Catálogo principal de ofertas */}
+        <CuponsAtivos cupons={feed.cupons} />
+
         <VitrineCatalogo
           ofertas={feed.ofertas}
           categorias={feed.categorias}
@@ -210,23 +243,43 @@ export default async function HomePage() {
         <div className="gs-wrap">
           <div className="gs-footer-inner">
             <div className="gs-footer-brand">
-              <img src="/logo.png" alt={feed.marca.nome} className="gs-footer-logo-img" />
+              <img
+                src="/logo.png"
+                alt={feed.marca.nome}
+                width={44}
+                height={44}
+                className="gs-footer-logo-img"
+              />
               <div>
-                <strong>{feed.marca.nome}</strong>
-                <span>Achados, ofertas verificadas e cupons direto das lojas oficiais.</span>
+                <strong className="gs-footer-name">{feed.marca.nome}</strong>
+                <p className="gs-footer-tagline">
+                  Achados, quedas reais de preço e cupons direto das lojas oficiais.
+                </p>
               </div>
             </div>
-            <div style={{ fontSize: "13px" }}>
-              Atualização automática a cada 60s · {feed.marca.arroba}
+
+            <div className="gs-footer-right">
+              <a
+                href={WHATSAPP_GROUP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gs-footer-wa-btn"
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                Entrar no grupo de ofertas
+              </a>
+              <span className="gs-footer-handle">
+                Atualização a cada 60s · {feed.marca.arroba}
+              </span>
             </div>
           </div>
 
           <div className="gs-footer-disclaimer">
-            <span>
-              © {new Date().getFullYear()} {feed.marca.nome}. Participamos de programas de afiliados
-              — você não paga nada a mais ao comprar pelos nossos links.
-            </span>
-            <span>Preços e estoques são de responsabilidade das lojas oficiais.</span>
+            <p>
+              © {new Date().getFullYear()} {feed.marca.nome}. Links de afiliado: você não paga
+              nada a mais ao comprar pelas nossas indicações.
+            </p>
+            <p>Preços e estoques são de responsabilidade das lojas oficiais.</p>
           </div>
         </div>
       </footer>
