@@ -99,6 +99,36 @@ async function carregarFeed(): Promise<FeedPublico> {
           ? data.lojas
           : [];
 
+    const normalizar = (texto: string) =>
+      texto
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    const encontrarOfertaVinculada = (
+      lojaId: string,
+      codigo: string,
+      descricao: string
+    ): OfertaPublica | undefined => {
+      const porCodigo = ofertas.find(
+        (o) =>
+          o.loja.toLowerCase() === lojaId &&
+          (o.cupom || "").trim().toUpperCase() === codigo
+      );
+      if (porCodigo) return porCodigo;
+
+      const descNorm = normalizar(descricao);
+      if (descNorm.length < 18) return undefined;
+      const prefixo = descNorm.slice(0, 32);
+      return ofertas.find((o) => {
+        if (o.loja.toLowerCase() !== lojaId) return false;
+        const titNorm = normalizar(o.titulo);
+        return titNorm.includes(prefixo) || descNorm.includes(titNorm.slice(0, 32));
+      });
+    };
+
     const cuponsVistos = new Set<string>();
     const cupons: CupomPublico[] = [];
 
@@ -114,13 +144,19 @@ async function carregarFeed(): Promise<FeedPublico> {
       if (cuponsVistos.has(chave)) continue;
       cuponsVistos.add(chave);
 
+      const descricao = (c.descricao || "").trim();
+      const ofertaVinculada = encontrarOfertaVinculada(lojaId, codigo, descricao);
+
       cupons.push({
         id: c.id || chave,
         codigo,
         loja: lojaId,
-        descricao: (c.descricao || "").trim(),
+        descricao,
         valorMinimo: Number(c.valor_minimo ?? c.valorMinimo ?? 0) || 0,
         validade: c.validade || "",
+        ofertaUrl: ofertaVinculada?.urlAfiliado,
+        ofertaTitulo: ofertaVinculada?.titulo,
+        ofertaPreco: ofertaVinculada?.precoFormatado,
       });
     }
 
@@ -138,8 +174,13 @@ async function carregarFeed(): Promise<FeedPublico> {
         loja: lojaId,
         descricao: o.titulo,
         valorMinimo: 0,
+        ofertaUrl: o.urlAfiliado,
+        ofertaTitulo: o.titulo,
+        ofertaPreco: o.precoFormatado,
       });
     }
+
+    cupons.sort((a, b) => Number(Boolean(b.ofertaUrl)) - Number(Boolean(a.ofertaUrl)));
 
     const marcaNome = data.marca?.nome?.trim() || fallback.marca.nome;
     const marcaSubtitulo = data.marca?.subtitulo?.trim() || fallback.marca.subtitulo;

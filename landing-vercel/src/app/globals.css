@@ -1030,6 +1030,10 @@ select:focus-visible {
   color: var(--ok-tinta);
 }
 
+.gs-coupon-meta.is-neutral {
+  color: var(--tinta-2);
+}
+
 .gs-coupon-code-row {
   display: flex;
   align-items: center;
@@ -1093,6 +1097,43 @@ select:focus-visible {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.gs-coupon-foot {
+  margin-top: auto;
+  padding-top: var(--e-meio);
+}
+
+.gs-coupon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-1);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--e-2);
+  border-radius: var(--r-controle);
+  border: 1px solid var(--linha);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta-2);
+  background-color: transparent;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.gs-coupon-link.is-offer {
+  border-color: var(--linha-forte);
+  color: var(--tinta);
+}
+
+.gs-coupon-link-price {
+  font-weight: 700;
+}
+
+.gs-coupon-link:hover {
+  border-color: var(--tinta-3);
+  background-color: var(--rebaixo);
+  color: var(--tinta);
 }
 
 /* ==========================================================================

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, Copy } from "lucide-react";
 import { formatarBRL, formatarNomeLoja } from "@/lib/site-config";
 
 export interface CupomPublico {
@@ -11,6 +11,9 @@ export interface CupomPublico {
   descricao: string;
   valorMinimo: number;
   validade?: string;
+  ofertaUrl?: string;
+  ofertaTitulo?: string;
+  ofertaPreco?: string;
 }
 
 interface CuponsAtivosProps {
@@ -41,7 +44,8 @@ export function CuponsAtivos({ cupons }: CuponsAtivosProps) {
             Cupons ativos hoje<span className="gs-dot" aria-hidden="true">.</span>
           </h2>
           <p className="gs-section-sub">
-            Copie o código em um toque e cole no carrinho da loja oficial.
+            Válidos em itens selecionados e sujeitos às regras da loja oficial. Copie o código e
+            aplique no carrinho.
           </p>
         </div>
         <span className="gs-count-pill gs-tabular">{cupons.length} ativos</span>
@@ -50,6 +54,7 @@ export function CuponsAtivos({ cupons }: CuponsAtivosProps) {
       <div className="gs-coupons-rail" role="list">
         {cupons.map((c) => {
           const isCopied = copiadoId === c.id;
+          const descricaoVisivel = c.ofertaTitulo || c.descricao;
           return (
             <article key={c.id} className="gs-coupon-ticket" role="listitem">
               <div className="gs-coupon-ticket-top">
@@ -58,8 +63,10 @@ export function CuponsAtivos({ cupons }: CuponsAtivosProps) {
                   <span className="gs-coupon-meta gs-tabular">
                     Mín. {formatarBRL(c.valorMinimo)}
                   </span>
+                ) : c.ofertaUrl ? (
+                  <span className="gs-coupon-meta">Oferta ativa</span>
                 ) : (
-                  <span className="gs-coupon-meta">Ativo hoje</span>
+                  <span className="gs-coupon-meta is-neutral">Itens selecionados</span>
                 )}
               </div>
 
@@ -83,11 +90,38 @@ export function CuponsAtivos({ cupons }: CuponsAtivosProps) {
                 </button>
               </div>
 
-              {c.descricao && (
-                <p className="gs-coupon-desc" title={c.descricao}>
-                  {c.descricao}
+              {descricaoVisivel && (
+                <p className="gs-coupon-desc" title={descricaoVisivel}>
+                  {descricaoVisivel}
                 </p>
               )}
+
+              <div className="gs-coupon-foot">
+                {c.ofertaUrl ? (
+                  <a
+                    href={c.ofertaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    className="gs-coupon-link is-offer"
+                  >
+                    <span>
+                      Abrir oferta
+                      {c.ofertaPreco ? (
+                        <strong className="gs-coupon-link-price gs-tabular">
+                          {" "}
+                          · {c.ofertaPreco}
+                        </strong>
+                      ) : null}
+                    </span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <a href="#ofertas" className="gs-coupon-link is-muted">
+                    <span>Testar nas ofertas da vitrine</span>
+                    <ArrowDown size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </article>
           );
         })}
