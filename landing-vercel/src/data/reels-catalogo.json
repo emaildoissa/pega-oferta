@@ -1,5 +1,21 @@
 [
   {
+    "episode": 4,
+    "codigo": "#R04",
+    "ofertaId": "ofr_55333cd84c",
+    "dataBrt": "2026-12-30",
+    "titulo": "Torneira Gourmet Cozinha Pia Flexível Móvel 2 Jatos Preta",
+    "loja": "mercadolivre",
+    "lojaNome": "Mercado Livre",
+    "preco": 29.0,
+    "precoAntigo": 39.9,
+    "desconto": 27,
+    "cupom": "",
+    "imagemUrl": "/reels/r04.jpg",
+    "urlOferta": "https://pega-oferta.automacao.free.nf/ir/ofr_55333cd84c",
+    "reelUrl": "https://www.instagram.com/reel/Dhll5J9x4FH/"
+  },
+  {
     "episode": 3,
     "codigo": "#R03",
     "ofertaId": "ofr_1bf7ddce45",
