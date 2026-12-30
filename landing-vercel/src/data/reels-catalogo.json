@@ -1,0 +1,34 @@
+[
+  {
+    "episode": 3,
+    "codigo": "#R03",
+    "ofertaId": "ofr_1bf7ddce45",
+    "dataBrt": "2026-12-29",
+    "titulo": "Massageador Elétrico 3D Pescoço e Ombros Sem Fio (USB-C + Aquecimento)",
+    "loja": "mercadolivre",
+    "lojaNome": "Mercado Livre",
+    "preco": 64.0,
+    "precoAntigo": 79.9,
+    "desconto": 20,
+    "cupom": "",
+    "imagemUrl": "/reels/r03.jpg",
+    "urlOferta": "https://pega-oferta.automacao.free.nf/ir/ofr_1bf7ddce45",
+    "reelUrl": "https://www.instagram.com/reel/DhjBmaHt_hW/"
+  },
+  {
+    "episode": 2,
+    "codigo": "#R02",
+    "ofertaId": "ofr_e62e5f032a",
+    "dataBrt": "2026-12-28",
+    "titulo": "Ventilador de Teto 120W 6 Pás Silencioso com LED 3 Cores e Controle Remoto",
+    "loja": "mercadolivre",
+    "lojaNome": "Mercado Livre",
+    "preco": 46.0,
+    "precoAntigo": 59.9,
+    "desconto": 23,
+    "cupom": "",
+    "imagemUrl": "/reels/r02.jpg",
+    "urlOferta": "https://pega-oferta.automacao.free.nf/ir/ofr_e62e5f032a",
+    "reelUrl": "https://www.instagram.com/reel/DhfqNfWNmKn/"
+  }
+]

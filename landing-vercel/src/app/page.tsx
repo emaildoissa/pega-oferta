@@ -1,12 +1,18 @@
 import { MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { HeroDestaque } from "@/components/hero-destaque";
+import { FaixaReels } from "@/components/faixa-reels";
 import { CuponsAtivos, type CupomPublico } from "@/components/cupons-ativos";
 import {
   VitrineCatalogo,
   type OfertaPublica,
   type CategoriaPublica,
 } from "@/components/vitrine-catalogo";
+import reelsCatalogoBruto from "@/data/reels-catalogo.json";
+import {
+  mesclarReelsComOfertas,
+  type ReelCatalogoBruto,
+} from "@/lib/reels";
 import {
   BRAND_DEFAULT_HANDLE,
   WHATSAPP_GROUP_URL,
@@ -211,8 +217,24 @@ function scoreAfiliado(o: OfertaPublica): number {
   return preco * (desconto + 15) * bonusFoto * bonusMenorPreco;
 }
 
-export default async function HomePage() {
-  const feed = await carregarFeed();
+interface HomePageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const [feed, params] = await Promise.all([
+    carregarFeed(),
+    searchParams ?? Promise.resolve(undefined),
+  ]);
+
+  const rawQ = params?.q;
+  const buscaInicial = (Array.isArray(rawQ) ? rawQ[0] : rawQ)?.trim() || "";
+
+  const reelsMesclados = mesclarReelsComOfertas(
+    reelsCatalogoBruto as ReelCatalogoBruto[],
+    feed.ofertas
+  );
+
   const ordenadas = [...feed.ofertas].sort((a, b) => scoreAfiliado(b) - scoreAfiliado(a));
   const destaque = ordenadas[0] ?? null;
   const maiorDesconto = feed.ofertas.reduce((max, o) => Math.max(max, o.desconto || 0), 0);
@@ -271,12 +293,16 @@ export default async function HomePage() {
           </section>
         )}
 
+        <FaixaReels reels={reelsMesclados} />
+
         <CuponsAtivos cupons={feed.cupons} />
 
         <VitrineCatalogo
           ofertas={feed.ofertas}
           categorias={feed.categorias}
           lojas={feed.lojas}
+          reels={reelsMesclados}
+          buscaInicial={buscaInicial}
         />
       </main>
 

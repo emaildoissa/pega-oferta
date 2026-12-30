@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Check,
   Copy,
   ExternalLink,
+  Film,
   Flame,
   MessageCircle,
   RotateCcw,
@@ -20,6 +21,11 @@ import {
   formatarBRL,
   montarLinkCompartilharWhatsApp,
 } from "@/lib/site-config";
+import {
+  extrairEpisodioDeBusca,
+  normalizarTextoBusca,
+  type ReelVitrineItem,
+} from "@/lib/reels";
 
 export interface OfertaPublica {
   id: string;
@@ -45,6 +51,15 @@ export interface CategoriaPublica {
   total: number;
 }
 
+interface OfertaCatalogo extends OfertaPublica {
+  reelCodigo?: string;
+  reelEpisode?: number;
+  reelDataCurta?: string;
+  reelUrl?: string;
+  reelTituloEditorial?: string;
+  origemHistoricoReel?: boolean;
+}
+
 type Ordenacao = "destaques" | "recentes" | "desconto" | "menor_preco" | "nota";
 
 const ITENS_POR_PAGINA = 12;
@@ -58,14 +73,44 @@ function scoreAfiliado(o: OfertaPublica): number {
   return preco * (desconto + 15) * bonusFoto * bonusMenorPreco;
 }
 
+function limparParametroQNaUrl() {
+  if (typeof window === "undefined") return;
+  try {
+    const url = new URL(window.location.href);
+    let alterou = false;
+    if (url.searchParams.has("q")) {
+      url.searchParams.delete("q");
+      alterou = true;
+    }
+    if (/^#r0*\d+$/i.test(url.hash)) {
+      url.hash = "";
+      alterou = true;
+    }
+    if (alterou) {
+      const destino = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(null, "", destino);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 interface Props {
   ofertas: OfertaPublica[];
   categorias: CategoriaPublica[];
   lojas: Array<{ id: string; nome: string; total: number }>;
+  reels?: ReelVitrineItem[];
+  buscaInicial?: string;
 }
 
-export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
-  const [busca, setBusca] = useState("");
+export function VitrineCatalogo({
+  ofertas,
+  categorias,
+  lojas,
+  reels = [],
+  buscaInicial = "",
+}: Props) {
+  const [busca, setBusca] = useState(buscaInicial);
   const [categoria, setCategoria] = useState("todas");
   const [loja, setLoja] = useState("todas");
   const [soComCupom, setSoComCupom] = useState(false);
@@ -76,6 +121,85 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
   const [cupomCopiado, setCupomCopiado] = useState<string | null>(null);
   const [mostrarAtalhoMobile, setMostrarAtalhoMobile] = useState(true);
 
+  useEffect(() => {
+    const inicialLimpa = buscaInicial.trim();
+    if (inicialLimpa) {
+      setBusca(inicialLimpa);
+      setPagina(1);
+      document.getElementById("ofertas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = (params.get("q") || "").trim();
+      const hash = window.location.hash.trim();
+      const hashCodigoReel = /^#r0*\d+$/i.test(hash) ? hash : "";
+      const termoDetectado = qUrl || hashCodigoReel;
+
+      if (termoDetectado) {
+        setBusca(termoDetectado);
+        setPagina(1);
+        document.getElementById("ofertas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }, [buscaInicial]);
+
+  const { ofertasVivasEnriquecidas, reelsHistoricos } = useMemo(() => {
+    const reelsPorOferta = new Map<string, ReelVitrineItem>();
+    for (const r of reels) {
+      reelsPorOferta.set(r.ofertaId, r);
+    }
+
+    const idsVivos = new Set<string>();
+    const vivas: OfertaCatalogo[] = ofertas.map((o) => {
+      idsVivos.add(o.id);
+      const reel = reelsPorOferta.get(o.id);
+      if (!reel) return o;
+      return {
+        ...o,
+        urlAfiliado: reel.urlOferta || o.urlAfiliado,
+        imagemUrl: o.imagemUrl || reel.imagemUrl,
+        reelCodigo: reel.codigo,
+        reelEpisode: reel.episode,
+        reelDataCurta: reel.dataCurta,
+        reelUrl: reel.reelUrl,
+        reelTituloEditorial: reel.titulo,
+      };
+    });
+
+    const historicos: OfertaCatalogo[] = reels
+      .filter((r) => !idsVivos.has(r.ofertaId))
+      .map((r) => ({
+        id: r.ofertaId,
+        titulo: r.titulo,
+        loja: r.loja,
+        lojaNome: r.lojaNome,
+        preco: r.preco,
+        precoFormatado: r.precoFormatado,
+        precoAntigoFormatado: r.precoAntigoFormatado,
+        desconto: r.desconto,
+        cupom: r.cupom,
+        imagemUrl: r.imagemUrl,
+        urlAfiliado: r.urlOferta,
+        nichos: r.nichos,
+        nota: r.nota,
+        menorPreco: r.menorPreco,
+        criadoEm: r.criadoEm,
+        reelCodigo: r.codigo,
+        reelEpisode: r.episode,
+        reelDataCurta: r.dataCurta,
+        reelUrl: r.reelUrl,
+        reelTituloEditorial: r.titulo,
+        origemHistoricoReel: true,
+      }));
+
+    return {
+      ofertasVivasEnriquecidas: vivas,
+      reelsHistoricos: historicos,
+    };
+  }, [ofertas, reels]);
+
   const temFiltroAtivo =
     busca.trim().length > 0 ||
     categoria !== "todas" ||
@@ -85,49 +209,108 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
     soMenorPreco;
 
   const contagemComCupom = useMemo(
-    () => ofertas.filter((o) => Boolean(o.cupom && o.cupom.trim())).length,
-    [ofertas]
+    () => ofertasVivasEnriquecidas.filter((o) => Boolean(o.cupom && o.cupom.trim())).length,
+    [ofertasVivasEnriquecidas]
   );
 
   const contagemDesconto30 = useMemo(
-    () => ofertas.filter((o) => (o.desconto || 0) >= 30).length,
-    [ofertas]
+    () => ofertasVivasEnriquecidas.filter((o) => (o.desconto || 0) >= 30).length,
+    [ofertasVivasEnriquecidas]
   );
 
   const contagemMenorPreco = useMemo(
-    () => ofertas.filter((o) => o.menorPreco).length,
-    [ofertas]
+    () => ofertasVivasEnriquecidas.filter((o) => o.menorPreco).length,
+    [ofertasVivasEnriquecidas]
   );
 
   const filtradas = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    const lista = ofertas.filter((o) => {
-      if (categoria !== "todas" && !o.nichos.includes(categoria)) return false;
+    const termoBruto = busca.trim();
+    const temBuscaTexto = termoBruto.length > 0;
+    const episodioBuscado = extrairEpisodioDeBusca(termoBruto);
+    const buscaPrefixoReel = /^#r$/i.test(termoBruto);
+    const termoNorm = normalizarTextoBusca(termoBruto);
+    const palavrasBusca = termoNorm ? termoNorm.split(" ").filter(Boolean) : [];
+
+    // Ao pesquisar (por código #RXX ou texto), inclui também o catálogo dos Reels (> 24h)
+    const base: OfertaCatalogo[] = temBuscaTexto
+      ? [...ofertasVivasEnriquecidas, ...reelsHistoricos]
+      : ofertasVivasEnriquecidas;
+
+    const lista = base.filter((o) => {
+      const matchDiretoEpisodio =
+        episodioBuscado !== null && o.reelEpisode === episodioBuscado;
+
+      if (
+        categoria !== "todas" &&
+        !o.nichos.includes(categoria) &&
+        !(matchDiretoEpisodio && o.origemHistoricoReel)
+      ) {
+        return false;
+      }
       if (loja !== "todas" && o.loja !== loja) return false;
       if (soComCupom && !(o.cupom && o.cupom.trim())) return false;
       if (soDesconto30 && (o.desconto || 0) < 30) return false;
       if (soMenorPreco && !o.menorPreco) return false;
-      if (termo) {
-        const alvo = `${o.titulo} ${o.lojaNome} ${o.cupom}`.toLowerCase();
-        if (!alvo.includes(termo)) return false;
+
+      if (temBuscaTexto) {
+        if (buscaPrefixoReel) {
+          return Boolean(o.reelCodigo);
+        }
+
+        if (episodioBuscado !== null) {
+          if (matchDiretoEpisodio) return true;
+          const alvoCodigo = normalizarTextoBusca(
+            `${o.titulo} ${o.reelTituloEditorial || ""} ${o.cupom} ${o.reelCodigo || ""}`
+          );
+          return alvoCodigo.includes(termoNorm);
+        }
+
+        const codigoSemHash = o.reelCodigo ? o.reelCodigo.replace(/^#+/, "") : "";
+        const codigoCurto = o.reelEpisode ? `#r${o.reelEpisode} r${o.reelEpisode}` : "";
+        const alvo = normalizarTextoBusca(
+          `${o.titulo} ${o.reelTituloEditorial || ""} ${o.lojaNome} ${o.cupom} ${o.reelCodigo || ""} ${codigoSemHash} ${codigoCurto}`
+        );
+        return palavrasBusca.every((palavra) => alvo.includes(palavra));
       }
+
       return true;
     });
 
     const copia = [...lista];
-    if (ordem === "destaques") {
-      copia.sort((a, b) => scoreAfiliado(b) - scoreAfiliado(a));
-    } else if (ordem === "desconto") {
-      copia.sort((a, b) => b.desconto - a.desconto || b.nota - a.nota);
-    } else if (ordem === "menor_preco") {
-      copia.sort((a, b) => (a.preco || 9e9) - (b.preco || 9e9));
-    } else if (ordem === "nota") {
-      copia.sort((a, b) => b.nota - a.nota || b.desconto - a.desconto);
-    } else {
-      copia.sort((a, b) => (b.criadoEm > a.criadoEm ? 1 : -1));
-    }
+    copia.sort((a, b) => {
+      if (episodioBuscado !== null) {
+        const aMatch = a.reelEpisode === episodioBuscado ? 1 : 0;
+        const bMatch = b.reelEpisode === episodioBuscado ? 1 : 0;
+        if (bMatch !== aMatch) return bMatch - aMatch;
+      }
+
+      if (ordem === "destaques") {
+        return scoreAfiliado(b) - scoreAfiliado(a);
+      }
+      if (ordem === "desconto") {
+        return b.desconto - a.desconto || b.nota - a.nota;
+      }
+      if (ordem === "menor_preco") {
+        return (a.preco || 9e9) - (b.preco || 9e9);
+      }
+      if (ordem === "nota") {
+        return b.nota - a.nota || b.desconto - a.desconto;
+      }
+      return b.criadoEm > a.criadoEm ? 1 : -1;
+    });
+
     return copia;
-  }, [ofertas, busca, categoria, loja, soComCupom, soDesconto30, soMenorPreco, ordem]);
+  }, [
+    ofertasVivasEnriquecidas,
+    reelsHistoricos,
+    busca,
+    categoria,
+    loja,
+    soComCupom,
+    soDesconto30,
+    soMenorPreco,
+    ordem,
+  ]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtradas.length / ITENS_POR_PAGINA));
   const paginaAtual = Math.min(pagina, totalPaginas);
@@ -144,6 +327,13 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
     setSoDesconto30(false);
     setSoMenorPreco(false);
     setPagina(1);
+    limparParametroQNaUrl();
+  }
+
+  function limparBusca() {
+    setBusca("");
+    setPagina(1);
+    limparParametroQNaUrl();
   }
 
   function mudarPagina(nova: number) {
@@ -194,7 +384,7 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
               <span className="gs-catalog-count gs-tabular">({filtradas.length})</span>
             </h2>
             <p className="gs-section-sub">
-              Filtre por cupom, maior queda ou categoria para comparar o preço na hora.
+              Filtre por código do Reel (#R03), cupom, maior queda ou categoria para comparar na hora.
             </p>
           </div>
           {temFiltroAtivo && (
@@ -212,22 +402,19 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
               <input
                 id="gs-busca"
                 type="search"
-                aria-label="Buscar produto, marca ou cupom"
+                aria-label="Buscar produto, código do Reel (#R03), marca ou cupom"
                 value={busca}
                 onChange={(e) => {
                   setBusca(e.target.value);
                   setPagina(1);
                 }}
-                placeholder="Buscar tênis, TV, fone, relógio, cupom..."
+                placeholder="Buscar produto, código #R03, fone, TV, cupom..."
                 className="gs-input gs-search-input"
               />
               {busca && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setBusca("");
-                    setPagina(1);
-                  }}
+                  onClick={limparBusca}
                   className="gs-search-clear"
                   aria-label="Limpar busca"
                 >
@@ -357,12 +544,12 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
               <Search size={24} />
             </div>
             <p className="gs-empty-title">
-              {ofertas.length === 0
+              {ofertas.length === 0 && !temFiltroAtivo
                 ? "As próximas ofertas chegam em instantes."
                 : "Nenhuma oferta combinou com os filtros escolhidos."}
             </p>
             <p className="gs-empty-sub">
-              {ofertas.length === 0
+              {ofertas.length === 0 && !temFiltroAtivo
                 ? "O radar verifica o Mercado Livre a cada 60 segundos e publica os novos achados aqui."
                 : "Limpe a busca ou desative um filtro para voltar à lista completa de hoje."}
             </p>
@@ -373,7 +560,7 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
                 className="gs-clear-btn gs-clear-btn-centered"
               >
                 <RotateCcw size={14} aria-hidden="true" />
-                Ver todas as {ofertas.length} ofertas
+                {ofertas.length > 0 ? `Ver todas as ${ofertas.length} ofertas` : "Limpar filtros"}
               </button>
             )}
           </div>
@@ -414,7 +601,15 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
                         )}
 
                         <div className="gs-card-badges">
-                          <span className="gs-store-tag">{o.lojaNome}</span>
+                          <div className="gs-card-badges-left">
+                            {o.reelCodigo && (
+                              <span className="gs-reel-card-tag gs-tabular">
+                                <Film size={12} aria-hidden="true" />
+                                {o.reelCodigo}
+                              </span>
+                            )}
+                            <span className="gs-store-tag">{o.lojaNome}</span>
+                          </div>
                           <div className="gs-card-badges-right">
                             {o.desconto > 0 && (
                               <span className="gs-badge-off gs-tabular">-{o.desconto}%</span>
@@ -449,6 +644,12 @@ export function VitrineCatalogo({ ofertas, categorias, lojas }: Props) {
                             </span>
                           )}
                         </div>
+
+                        {o.origemHistoricoReel && o.reelDataCurta && (
+                          <p className="gs-card-reel-note gs-tabular">
+                            Oferta conferida em {o.reelDataCurta} — confira preço e estoque no ML
+                          </p>
+                        )}
 
                         {o.cupom && (
                           <div className="gs-coupon-box">

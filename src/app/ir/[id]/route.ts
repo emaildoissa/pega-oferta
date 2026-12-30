@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getDb, type Oferta } from "@/lib/db";
 
+const FALLBACK_VITRINE_URL = "https://pega-oferta-psi.vercel.app/";
+
 export async function GET(
-  req: Request,
+  _req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
@@ -12,7 +14,11 @@ export async function GET(
     | undefined;
 
   if (!oferta || !oferta.url_afiliado) {
-    return NextResponse.redirect(new URL("/vitrine", req.url));
+    const vitrineUrl =
+      process.env.VITRINE_PUBLIC_URL?.trim() ||
+      process.env.NEXT_PUBLIC_VITRINE_URL?.trim() ||
+      FALLBACK_VITRINE_URL;
+    return NextResponse.redirect(vitrineUrl, { status: 302 });
   }
 
   db.prepare("UPDATE ofertas SET cliques = cliques + 1 WHERE id = ?").run(id);
